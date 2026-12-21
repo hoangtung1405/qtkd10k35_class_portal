@@ -13,8 +13,24 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Thông tin môn học QTKD10K35",
-  description: "Cổng thông tin học tập của lớp QTKD10K35",
+  metadataBase: new URL(
+    "https://qtkd10k35-class-portal.vercel.app"
+  ),
+
+  title: "QTKD10K35 | Cổng thông tin học tập",
+
+  description:
+    "Tra cứu thông tin môn học, giảng viên, lịch học và tài liệu của lớp QTKD10K35.",
+
+  openGraph: {
+    title: "QTKD10K35 | Cổng thông tin học tập",
+    description:
+      "Thông tin môn học, lịch học, tài liệu học tập và tài liệu ôn thi.",
+    siteName: "QTKD10K35",
+    url: "/",
+    locale: "vi_VN",
+    type: "website",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
