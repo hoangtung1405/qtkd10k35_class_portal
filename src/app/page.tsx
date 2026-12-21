@@ -1,31 +1,53 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { GraduationCap } from "lucide-react";
+
 import { getSheetData } from "@/lib/google_sheets";
 import SubjectsTable from "@/components/subjects-table";
-import { Subject } from "@/types/subject";
+import type { Subject } from "@/types/subject";
 
 async function SubjectsData() {
   await connection();
 
   try {
-    const data = await getSheetData("Subjects!A1:L");
+    const data = await getSheetData("Subjects!A1:I");
 
     const [headers = [], ...rows] = data;
 
-    const subjects = rows
-      .filter((row) =>
-        row.some((cell) => String(cell ?? "").trim() !== "")
-      )
-      .map((row) => {
-        const subject = Object.fromEntries(
-          headers.map((header, index) => [
-            String(header).trim(),
-            String(row[index] ?? ""),
-          ])
-        );
+    const columnIndex = new Map<string, number>(
+      headers.map((header, index) => [
+        String(header).trim(),
+        index,
+      ])
+    );
 
-        return subject as unknown as Subject;
-      });
+    const subjects: Subject[] = rows
+      .map((row) => {
+        const get = (key: string): string => {
+          const index = columnIndex.get(key);
+
+          return index === undefined
+            ? ""
+            : String(row[index] ?? "").trim();
+        };
+
+        return {
+          subject_code: get("subject_code"),
+          subject_name: get("subject_name"),
+          lecturer: get("lecturer"),
+          room: get("room"),
+          schedule: get("schedule"),
+          study_material_folder_url: get(
+            "study_material_folder_url"
+          ),
+          exam_material_folder_url: get(
+            "exam_material_folder_url"
+          ),
+          notes: get("notes"),
+          end_date: get("end_date"),
+        };
+      })
+      .filter((subject) => subject.subject_name !== "");
 
     return <SubjectsTable subjects={subjects} />;
   } catch (error) {
@@ -35,28 +57,46 @@ async function SubjectsData() {
     );
 
     return (
-      <p className="rounded-lg bg-red-50 p-4 text-red-700">
+      <div className="rounded-xl border border-red-200 bg-red-50 p-5 text-red-700">
         Không thể tải dữ liệu môn học. Vui lòng thử lại.
-      </p>
+      </div>
     );
   }
 }
 
 export default function Home() {
   return (
-    <main className="min-h-screen bg-gray-50 px-4 py-10">
-      <div className="mx-auto max-w-7xl">
-        <header className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">
-            QTKD10K35
-          </h1>
+    <main className="min-h-screen bg-slate-50 text-slate-800">
+      {/* Header */}
+      <header className="border-b border-blue-100 bg-white">
+        <div className="mx-auto flex max-w-7xl items-center gap-4 px-5 py-6">
+          <div className="rounded-xl bg-blue-600 p-3 text-white shadow-sm">
+            <GraduationCap size={30} />
+          </div>
 
-          <p className="mt-2 text-gray-500">
-            Thông tin môn học
-          </p>
-        </header>
+          <div>
+            <h1 className="text-2xl font-bold tracking-tight text-blue-900">
+              QTKD10K35
+            </h1>
 
-        <Suspense fallback={<p>Đang tải dữ liệu...</p>}>
+            <p className="text-sm text-slate-500">
+              Cổng thông tin học tập
+            </p>
+          </div>
+        </div>
+
+        <div className="h-1 bg-gradient-to-r from-blue-500 via-blue-300 to-pink-400" />
+      </header>
+
+      {/* Main content */}
+      <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+        <Suspense
+          fallback={
+            <div className="animate-pulse rounded-xl border border-slate-200 bg-white p-8 text-slate-500">
+              Đang tải dữ liệu môn học...
+            </div>
+          }
+        >
           <SubjectsData />
         </Suspense>
       </div>
